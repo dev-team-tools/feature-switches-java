@@ -1,0 +1,37 @@
+
+repositories {
+    mavenCentral()
+}
+
+subprojects {
+    apply plugin: "maven-publish"
+    apply plugin: "java-library"
+
+    compileJava   {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    group = 'com.dev.team.tools'
+    version = "0.0.1.${UUID.randomUUID().toString()}"
+
+
+    repositories {
+        mavenLocal()
+        mavenCentral()
+    }
+
+
+    dependencies {
+
+        testImplementation "org.wiremock:wiremock:3.13.2"
+        testImplementation platform('org.junit:junit-bom:5.10.0')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    test {
+        useJUnitPlatform()
+    }
+}
