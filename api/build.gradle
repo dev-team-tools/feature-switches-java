@@ -1,6 +1,0 @@
-
-
-dependencies {
-    api "com.fasterxml.jackson.core:jackson-databind:2.20.1"
-    api "com.github.ben-manes.caffeine:caffeine:3.2.3"
-}
