@@ -7,4 +7,5 @@ module feature.switches.core {
     exports com.dev.team.tools.feature.switches.builder;
     exports com.dev.team.tools.feature.switches;
     exports com.dev.team.tools.feature.switches.impl;
+    exports com.dev.team.tools.feature.switches.exception;
 }

@@ -1,6 +1,6 @@
 package com.dev.team.tools.feature.switches.exception;
 
-public class FeatureSwitchManagerException extends RuntimeException {
+public class FeatureSwitchManagerException extends Exception {
 
     public FeatureSwitchManagerException(String message) {
         super(message);

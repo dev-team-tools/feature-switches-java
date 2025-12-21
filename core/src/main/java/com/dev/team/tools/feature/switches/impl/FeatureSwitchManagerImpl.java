@@ -42,7 +42,7 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
     }
 
     @Override
-    public Set<FeatureSwitch> getSwitches() {
+    public Set<FeatureSwitch> getSwitches() throws FeatureSwitchManagerException {
         var fullUrl = String.format("%s/%s", this.baseUri, this.environment);
         var fullUri = URI.create(fullUrl);
         var builder = HttpRequest.newBuilder()
@@ -63,7 +63,7 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
     }
 
     @Override
-    public Set<FeatureSwitch> getSwitches(FeatureSwitchContext context) {
+    public Set<FeatureSwitch> getSwitches(FeatureSwitchContext context) throws FeatureSwitchManagerException {
         var fullUrl = String.format("%s/%s", this.baseUri, this.environment);
         var fullUri = URI.create(fullUrl);
         var builder = HttpRequest.newBuilder()
@@ -83,7 +83,7 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
     }
 
     @Override
-    public Optional<FeatureSwitch> getSwitch(final String name) {
+    public Optional<FeatureSwitch> getSwitch(final String name) throws FeatureSwitchManagerException {
 
         var authValue = String.format("Bearer %s", this.secretToken);
         var fullUrl = String.format("%s/%s/%s", this.baseUri, this.environment, name);
@@ -100,7 +100,7 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
     }
 
     @Override
-    public Optional<FeatureSwitch> getSwitch(final String name, final FeatureSwitchContext context) {
+    public Optional<FeatureSwitch> getSwitch(final String name, final FeatureSwitchContext context) throws FeatureSwitchManagerException {
 
         var fullUrl = String.format("%s/%s/%s", this.baseUri, this.environment, name);
         var fullUri = URI.create(fullUrl);
@@ -126,7 +126,7 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
         builder.setHeader("User-Agent", userAgent);
     }
 
-    private <T> Optional<T> handleRequest(final HttpRequest request, JavaType clazz) {
+    private <T> Optional<T> handleRequest(final HttpRequest request, JavaType clazz) throws FeatureSwitchManagerException {
         try {
             log.debug("Getting a single feature switch - {}", request.uri());
             HttpResponse<String> result =

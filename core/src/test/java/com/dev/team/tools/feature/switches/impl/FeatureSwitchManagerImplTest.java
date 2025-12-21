@@ -4,6 +4,7 @@ import com.dev.team.tools.feature.switches.ContextValue;
 import com.dev.team.tools.feature.switches.FeatureSwitch;
 import com.dev.team.tools.feature.switches.FeatureSwitchContext;
 import com.dev.team.tools.feature.switches.FeatureSwitchManager;
+import com.dev.team.tools.feature.switches.exception.FeatureSwitchManagerException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
@@ -42,7 +43,7 @@ class FeatureSwitchManagerImplTest {
     }
 
     @Test
-    void shouldGetSwitchesByEnvironment(WireMockRuntimeInfo wmRuntimeInfo) {
+    void shouldGetSwitchesByEnvironment() throws FeatureSwitchManagerException {
 
         stubFor(get(String.format("/%s", ENVIRONMENT))
                 .withHeader("Authorization", equalTo("Bearer some-secret-token"))
@@ -66,7 +67,7 @@ class FeatureSwitchManagerImplTest {
     }
 
     @Test
-    void shouldGetSwitchesByEnvironmentWithContext() {
+    void shouldGetSwitchesByEnvironmentWithContext() throws FeatureSwitchManagerException {
 
         stubFor(post(String.format("/%s", ENVIRONMENT))
                 .withHeader("Authorization", equalTo("Bearer some-secret-token"))
@@ -105,17 +106,17 @@ class FeatureSwitchManagerImplTest {
     }
 
     @Test
-    void shouldGetFeatureSwitchByName() {
+    void shouldGetFeatureSwitchByName() throws FeatureSwitchManagerException {
         var switchName = "someSwitchName";
         stubFor(get(String.format("/%s/%s", ENVIRONMENT, switchName))
                 .withHeader("Authorization", equalTo("Bearer some-secret-token"))
                 .withHeader("User-Agent", equalTo("dev-team-tools-fs-java/0.0.1"))
                 .willReturn(okJson("""
-                          {
-                            "key": "someSwitchName",
-                            "value": false
-                          }
-                         """)));
+                         {
+                           "key": "someSwitchName",
+                           "value": false
+                         }
+                        """)));
 
         var result = this.featureSwitchManager.getSwitch(switchName);
 
@@ -124,7 +125,7 @@ class FeatureSwitchManagerImplTest {
     }
 
     @Test
-    void shouldGetOptionalEmptyWhenSwitchDoesNotExist() {
+    void shouldGetOptionalEmptyWhenSwitchDoesNotExist() throws FeatureSwitchManagerException {
         var switchName = "someSwitchName";
         stubFor(get(String.format("/%s/%s", ENVIRONMENT, switchName))
                 .withHeader("Authorization", equalTo("Bearer some-secret-token"))
@@ -137,7 +138,7 @@ class FeatureSwitchManagerImplTest {
     }
 
     @Test
-    void shouldGetFeatureSwitchByNameAndContext() {
+    void shouldGetFeatureSwitchByNameAndContext() throws FeatureSwitchManagerException {
 
         var switchName = "someSwitchName";
         stubFor(post(String.format("/%s/%s", ENVIRONMENT, switchName))
@@ -155,11 +156,11 @@ class FeatureSwitchManagerImplTest {
                             ]
                         }"""))
                 .willReturn(okJson("""
-                          {
-                            "key": "someSwitchName",
-                            "value": false
-                          }
-                         """)));
+                         {
+                           "key": "someSwitchName",
+                           "value": false
+                         }
+                        """)));
 
         var context = FeatureSwitchContext.builder("some-user-id", "Some user name")
                 .addContextValue(new ContextValue("companyId", "some-company-id"))
@@ -171,7 +172,7 @@ class FeatureSwitchManagerImplTest {
     }
 
     @Test
-    void shouldGetOptionalEmptyWhenSwitchDoesNotExistWithContext() {
+    void shouldGetOptionalEmptyWhenSwitchDoesNotExistWithContext() throws FeatureSwitchManagerException {
 
         var switchName = "someSwitchName";
         stubFor(post(String.format("/%s/%s", ENVIRONMENT, switchName))
