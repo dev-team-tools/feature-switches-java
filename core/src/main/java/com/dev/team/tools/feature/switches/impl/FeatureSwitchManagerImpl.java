@@ -3,19 +3,25 @@ package com.dev.team.tools.feature.switches.impl;
 import com.dev.team.tools.feature.switches.FeatureSwitch;
 import com.dev.team.tools.feature.switches.FeatureSwitchContext;
 import com.dev.team.tools.feature.switches.FeatureSwitchManager;
-import com.dev.team.tools.feature.switches.impl.http.ObjectMapperBodyHandler;
+import com.dev.team.tools.feature.switches.exception.FeatureSwitchManagerException;
 import com.dev.team.tools.feature.switches.impl.http.ObjectMapperPublisher;
+import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.Set;
 
 public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
+
+    private static final Logger log = LoggerFactory.getLogger(FeatureSwitchManagerImpl.class);
 
     private final HttpClient httpClient;
     private final URI baseUri;
@@ -37,50 +43,43 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
 
     @Override
     public Set<FeatureSwitch> getSwitches() {
-        var authValue = String.format("Bearer %s", this.secretToken);
         var fullUrl = String.format("%s/%s", this.baseUri, this.environment);
         var fullUri = URI.create(fullUrl);
-        var request = HttpRequest.newBuilder()
+        var builder = HttpRequest.newBuilder()
                 .GET()
-                .uri(fullUri)
-                .header("Authorization", authValue)
-                .header("User-Agent", "dev-team-tools-fs-java/0.0.1")
-                .build();
-        try {
-            var featureSwitchType = this.objectMapper
-                    .getTypeFactory()
-                    .constructCollectionType(Set.class, FeatureSwitch.class);
+                .uri(fullUri);
 
-            HttpResponse<Set<FeatureSwitch>> result =
-                    this.httpClient.send(request, ObjectMapperBodyHandler.of(featureSwitchType, this.objectMapper));
-            return result.body();
-        } catch (IOException | InterruptedException e) {
-            throw new RuntimeException(e);
-        }
+        this.addStandardHeader(builder);
+
+        var request = builder.build();
+
+        var featureSwitchType = this.objectMapper
+                .getTypeFactory()
+                .constructCollectionType(Set.class, FeatureSwitch.class);
+        Optional<Set<FeatureSwitch>> resultOpt = this.handleRequest(request, featureSwitchType);
+
+        return resultOpt
+                .orElse(Collections.emptySet());
     }
 
     @Override
     public Set<FeatureSwitch> getSwitches(FeatureSwitchContext context) {
-        var authValue = String.format("Bearer %s", this.secretToken);
         var fullUrl = String.format("%s/%s", this.baseUri, this.environment);
         var fullUri = URI.create(fullUrl);
-        var request = HttpRequest.newBuilder()
+        var builder = HttpRequest.newBuilder()
                 .POST(ObjectMapperPublisher.ofJson(context, this.objectMapper))
-                .uri(fullUri)
-                .header("Authorization", authValue)
-                .header("User-Agent", "dev-team-tools-fs-java/0.0.1")
-                .build();
-        try {
-            var featureSwitchType = this.objectMapper
-                    .getTypeFactory()
-                    .constructCollectionType(Set.class, FeatureSwitch.class);
+                .uri(fullUri);
 
-            HttpResponse<Set<FeatureSwitch>> result =
-                    this.httpClient.send(request, ObjectMapperBodyHandler.of(featureSwitchType, this.objectMapper));
-            return result.body();
-        } catch (IOException | InterruptedException e) {
-            throw new RuntimeException(e);
-        }
+        this.addStandardHeader(builder);
+        var request = builder.build();
+
+        var featureSwitchType = this.objectMapper
+                .getTypeFactory()
+                .constructCollectionType(Set.class, FeatureSwitch.class);
+        Optional<Set<FeatureSwitch>> resultOpt = this.handleRequest(request, featureSwitchType);
+
+        return resultOpt
+                .orElse(Collections.emptySet());
     }
 
     @Override
@@ -93,7 +92,11 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
                 .uri(fullUri);
 
         addStandardHeader(builder);
-        return handleSingleSwitchRequest(builder.build());
+        var featureSwitchType = this.objectMapper
+                .getTypeFactory()
+                .constructType(FeatureSwitch.class);
+
+        return handleRequest(builder.build(), featureSwitchType);
     }
 
     @Override
@@ -107,7 +110,11 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
 
         addStandardHeader(builder);
 
-        return handleSingleSwitchRequest(builder.build());
+        var featureSwitchType = this.objectMapper
+                .getTypeFactory()
+                .constructType(FeatureSwitch.class);
+
+        return handleRequest(builder.build(), featureSwitchType);
     }
 
     private void addStandardHeader(final HttpRequest.Builder builder) {
@@ -119,18 +126,24 @@ public class FeatureSwitchManagerImpl implements FeatureSwitchManager {
         builder.setHeader("User-Agent", userAgent);
     }
 
-    private Optional<FeatureSwitch> handleSingleSwitchRequest(final HttpRequest request) {
-
+    private <T> Optional<T> handleRequest(final HttpRequest request, JavaType clazz) {
         try {
+            log.debug("Getting a single feature switch - {}", request.uri());
             HttpResponse<String> result =
                     this.httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            log.debug("Http status code returned - {}", result.statusCode());
             if (result.statusCode() == 200) {
-                return Optional.of(this.objectMapper.readValue(result.body(), FeatureSwitch.class));
-            } else {
+
+                return Optional.of(this.objectMapper.readValue(result.body(), clazz));
+            } else if (result.statusCode() == 404) {
                 return Optional.empty();
+            } else {
+                var message = String.format("Unexpected status code (%s) returned when fetching a feature switch", result.statusCode());
+                throw new FeatureSwitchManagerException(message);
             }
-        } catch (IOException | InterruptedException e) {
-            throw new RuntimeException(e);
+        } catch (IOException | InterruptedException ex) {
+            log.error("An unexpected error occurred while fetching a feature switch", ex);
+            throw new FeatureSwitchManagerException("An unexpected error occurred while fetching a feature switch", ex);
         }
     }
 
